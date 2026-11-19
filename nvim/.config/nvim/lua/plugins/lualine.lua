@@ -109,7 +109,7 @@ return {
                     { "filename", color = winbar_color },
                 },
             },
-            extensions = { "fzf", "mundo", "mason", "fugitive", "man" },
+            extensions = { "fzf", "mundo", "fugitive", "man" },
         }
 
         require("lualine").setup(opts)

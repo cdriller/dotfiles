@@ -100,7 +100,6 @@ local plugins = {
     "gitsigns",
     "harpoon",
     "lualine",
-    "mason",
     "nvim-treesitter-context",
     "nvim-treesitter",
     "plenary",
