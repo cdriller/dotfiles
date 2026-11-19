@@ -8,6 +8,7 @@
 (require 'init-packages)
 (require 'init-basics)
 (require 'init-completion)
+(require 'init-elisp)
 (require 'init-org)
 (require 'init-utils)
 (require 'init-gtd-list-types)
