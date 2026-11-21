@@ -19,7 +19,8 @@
   (setq org-outline-path-complete-in-steps nil)
   (setq org-use-speed-commands t)
   (setq org-agenda-files (list (expand-file-name "someday.org" prilepp/notes-directory)
-                                (expand-file-name "horizons/actions/" prilepp/notes-directory)))
+                               (expand-file-name "horizons/actions/" prilepp/notes-directory)
+			       (expand-file-name "tickler.org" prilepp/notes-directory)))
   )
 
 (use-package org-roam

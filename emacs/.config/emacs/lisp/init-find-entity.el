@@ -24,6 +24,18 @@
 ;; `consult--multi' call before its normal :action/:new post-processing
 ;; runs, so only the insert/copy happens — never also an open.
 ;;
+;; `M-A' archives the highlighted candidate instead (after confirmation,
+;; via a nested minibuffer — `enable-recursive-minibuffers' is allowed
+;; just for this command) — only for a candidate from a GTD list type
+;; source (the ones carrying :slug) — by moving its file to the
+;; mirrored archive path via the same `prilepp/gtd-list--move-file'
+;; that `C-c a a' uses. It then relaunches the picker the same way
+;; `M-a' (toggle-archived) does, preserving the current input/narrowing,
+;; so the list reflects the now-archived entry; declining the
+;; confirmation leaves the picker untouched. Several candidates can
+;; still be archived one after another, each confirmed and relaunched
+;; in turn.
+;;
 ;; Each source's group heading is prefixed "L " or "E ": "L" (List) for
 ;; sources holding a running list of items a user keeps adding to
 ;; (every GTD list type, plus Someday/Tickler/Waiting); "E" (Entity)
@@ -38,9 +50,14 @@
 ;; Archived GTD entries are hidden by default; `M-a' shows/hides them.
 ;; `consult--multi' builds each source's candidate list once, up front,
 ;; so there's no live refresh on a keypress — `M-a' instead throws the
-;; current input out of the `consult--multi' call (same throw mechanism
-;; as insert/copy) and `prilepp/find-entity' relaunches itself with that
-;; input preselected and the archived-visibility flag flipped.
+;; current input and narrowing (`consult--narrow', the minibuffer-local
+;; variable Consult's own narrowing commands set) out of the
+;; `consult--multi' call (same throw mechanism as insert/copy/archive)
+;; and `prilepp/find-entity' relaunches itself with that input and
+;; narrowing restored via `:initial'/`:initial-narrow', and the
+;; archived-visibility flag flipped. `M-A' (archive) reuses the same
+;; relaunch, so the view after archiving one candidate is the same
+;; view as before, just with that entry now reflected as archived.
 
 ;;; Code:
 
@@ -78,16 +95,21 @@
 (defvar prilepp/find-entity--sources nil
   "Vector of the sources used by the in-progress `prilepp/find-entity' call.")
 
-(defun prilepp/find-entity--act (kind)
-  "Throw the highlighted candidate plus KIND (`insert' or `copy') out of
-the enclosing `prilepp/find-entity' call."
+(defun prilepp/find-entity--resolve-candidate ()
+  "Return (NAME . SRC) for the highlighted `prilepp/find-entity' candidate,
+or signal `user-error' if nothing selectable is highlighted."
   (let ((cand (vertico--candidate)))
     (if (and cand (not (string-blank-p cand))
              (consult--tofu-p (aref cand (1- (length cand)))))
-        (throw 'prilepp-find-entity
-               (list kind (consult--tofu-strip cand)
-                     (consult--multi-source prilepp/find-entity--sources cand)))
+        (cons (consult--tofu-strip cand)
+              (consult--multi-source prilepp/find-entity--sources cand))
       (user-error "Erst mit RET anlegen, dann C-c n erneut für den Link"))))
+
+(defun prilepp/find-entity--act (kind)
+  "Throw the highlighted candidate plus KIND (`insert' or `copy') out of
+the enclosing `prilepp/find-entity' call."
+  (let ((resolved (prilepp/find-entity--resolve-candidate)))
+    (throw 'prilepp-find-entity (list kind (car resolved) (cdr resolved)))))
 
 (defun prilepp/find-entity-insert ()
   "Insert a link to the highlighted `prilepp/find-entity' candidate at point."
@@ -98,6 +120,39 @@ the enclosing `prilepp/find-entity' call."
   "Copy a link to the highlighted `prilepp/find-entity' candidate."
   (interactive)
   (prilepp/find-entity--act 'copy))
+
+(defun prilepp/find-entity-archive ()
+  "Archive the highlighted `prilepp/find-entity' candidate (if it belongs
+to a GTD list type) after confirmation.
+On confirmation, moves the file and then throws out of the enclosing
+`consult--multi' call so `prilepp/find-entity' relaunches itself (same
+mechanism as `prilepp/find-entity--toggle-archived'), preserving the
+current input/narrowing — the only way to make the freshly archived
+state show up, since `consult--multi' otherwise builds its candidate
+list once, up front. Declining the confirmation leaves the picker
+untouched, since nothing changed."
+  (interactive)
+  (let* ((resolved (prilepp/find-entity--resolve-candidate))
+         (name (car resolved))
+         (slug (plist-get (cdr resolved) :slug)))
+    (unless slug
+      (user-error "Dieser Eintragstyp kann nicht archiviert werden"))
+    (let* ((directory-var (plist-get (alist-get slug prilepp/gtd-list-types) :directory-var))
+           (entries (prilepp/gtd-list-entries slug))
+           (entry-name (prilepp/gtd-list-entry-name name entries))
+           (active-path (expand-file-name (concat entry-name ".org") (symbol-value directory-var)))
+           (archive-path (prilepp/archive-path active-path)))
+      (if (y-or-n-p (format "\"%s\" archivieren? " entry-name))
+          (progn
+            (prilepp/gtd-list--move-file active-path archive-path)
+            (message "Archived \"%s\"" entry-name)
+            (throw 'prilepp-find-entity
+                   (list 'archived (minibuffer-contents) consult--narrow)))
+        (message "Abgebrochen")))))
+
+;; `y-or-n-p' itself reads from a (nested) minibuffer; allow that while
+;; the `prilepp/find-entity' minibuffer is still active.
+(put 'prilepp/find-entity-archive 'enable-recursive-minibuffers t)
 
 (defun prilepp/entity-sources--gtd-list (name narrow slug &optional show-archived)
   "Return a `consult--multi' source NAME (narrow key NARROW) for GTD list SLUG.
@@ -113,7 +168,7 @@ than a single atomic entity. See `prilepp/entity-sources' Commentary."
                     (or (assoc label entries) (list label label label))))
          (open (lambda (label)
                  (find-file (funcall ensure-fn (nth 1 (funcall resolve label)))))))
-    `(:name ,(concat "L " name) :narrow ,narrow
+    `(:name ,(concat "L " name) :narrow ,narrow :slug ,slug
       :items ,(mapcar #'car entries)
       :annotate ,(lambda (label)
                    (when (member (nth 1 (funcall resolve label)) archived)
@@ -188,17 +243,19 @@ included when SHOW-ARCHIVED is non-nil."
              :link ,(lambda (n) (prilepp/heading--link (cdr (assoc n (prilepp/heading--candidates))))))))
 
 (defun prilepp/find-entity--toggle-archived ()
-  "Throw the current minibuffer input out of the enclosing `prilepp/find-entity'
-call, to relaunch it with archived GTD entries shown/hidden."
+  "Throw the current minibuffer input and narrowing out of the enclosing
+`prilepp/find-entity' call, to relaunch it with archived GTD entries
+shown/hidden."
   (interactive)
-  (throw 'prilepp-find-entity (list 'toggle-archived (minibuffer-contents))))
+  (throw 'prilepp-find-entity (list 'toggle-archived (minibuffer-contents) consult--narrow)))
 
-(defun prilepp/find-entity (&optional initial show-archived)
+(defun prilepp/find-entity (&optional initial show-archived initial-narrow)
   "Search or create across all named entities.
 RET opens/jumps to the selection. `C-i' inserts a link to it at point
-instead; `C-c' copies that link. Archived GTD entries (actions,
-projects, areas, goals, vision, life, agendas, reference) are hidden
-by default; `M-a' toggles showing them. See the Commentary above for
+instead; `C-c' copies that link; `M-A' archives it (GTD list types
+only, after confirmation). Archived GTD entries (actions, projects,
+areas, goals, vision, life, agendas, reference) are hidden by
+default; `M-a' toggles showing them. See the Commentary above for
 details."
   (interactive)
   (let* ((sources (prilepp/entity-sources show-archived))
@@ -207,17 +264,21 @@ details."
                    (define-key m (kbd "C-i") #'prilepp/find-entity-insert)
                    (define-key m (kbd "C-c") #'prilepp/find-entity-copy)
                    (define-key m (kbd "M-a") #'prilepp/find-entity--toggle-archived)
+                   (define-key m (kbd "M-A") #'prilepp/find-entity-archive)
                    m))
          (result (catch 'prilepp-find-entity
-                   (list 'normal (consult--multi sources :keymap keymap :initial initial)))))
+                   (list 'normal (consult--multi sources :keymap keymap :initial initial
+                                                  :initial-narrow initial-narrow)))))
     (pcase result
       (`(insert ,name ,src) (insert (funcall (plist-get src :link) name)))
       (`(copy ,name ,src)
        (let ((link (funcall (plist-get src :link) name)))
          (kill-new link)
          (message "Kopiert: %s" link)))
-      (`(toggle-archived ,input)
-       (prilepp/find-entity input (not show-archived))))))
+      (`(toggle-archived ,input ,narrow)
+       (prilepp/find-entity input (not show-archived) narrow))
+      (`(archived ,input ,narrow)
+       (prilepp/find-entity input show-archived narrow)))))
 
 (global-set-key (kbd "C-c n") #'prilepp/find-entity)
 (which-key-add-key-based-replacements
