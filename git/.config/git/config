@@ -6,12 +6,6 @@
 [status]
 	short = true
 	branch = true
-
-[tag]
-	gpgsign = true
-
-[commit]
-	gpgsign = false
 [pull]
 	ff = only
 [init]
