@@ -1,0 +1,1 @@
+echo "loaded $(date): .zlogin"

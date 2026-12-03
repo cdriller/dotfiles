@@ -15,6 +15,17 @@ update_gpg_tty() { export GPG_TTY=$(tty) }
 [[ -d /opt/homebrew/share/zsh-completions ]] && \
   fpath=(/opt/homebrew/share/zsh-completions $fpath)
 
+_zcomp="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/completions"
+mkdir -p "$_zcomp"
+
+# erzeugen, wenn fehlend oder älter als das todo-Binary
+if (( $+commands[todo] )) && [[ ! -s $_zcomp/_todo || $commands[todo] -nt $_zcomp/_todo ]]; then
+  _TODO_COMPLETE=zsh_source todo >| "$_zcomp/_todo"
+fi
+
+fpath=("$_zcomp" $fpath)
+
+autoload -Uz compinit && compinit
 zmodload zsh/complist
 autoload -Uz compinit
 compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
