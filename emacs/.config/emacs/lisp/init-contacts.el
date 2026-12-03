@@ -12,7 +12,7 @@
 (use-package vdirel
   :ensure t
   :custom
-  (vdirel-repository "~/.local/share/vdirsyncer/contacts/contacts"))
+  (vdirel-repository "~/.local/share/contacts/con-kontakte"))
 
 (defvar prilepp/persons-directory "~/persons/"
   "Directory where person notes are stored")
