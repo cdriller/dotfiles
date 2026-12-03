@@ -103,7 +103,6 @@ local plugins = {
     "nvim-treesitter-context",
     "nvim-treesitter",
     "plenary",
-    "render_markdown",
     "tabular",
     "vim_mundo",
     "vim_tmux_navigator",
