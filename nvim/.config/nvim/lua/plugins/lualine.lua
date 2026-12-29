@@ -1,15 +1,6 @@
 return {
     src = "https://github.com/nvim-lualine/lualine.nvim",
     setup = function ()
-        local lualine_theme = require("lualine.themes.gruvbox")
-        local tabs_inactive_color = vim.deepcopy(lualine_theme.inactive.a)
-        local winbar_color = { fg = "#928374", bg = "NONE", gui = "italic" }
-        lualine_theme.insert = lualine_theme.normal
-        lualine_theme.visual = lualine_theme.normal
-        lualine_theme.replace = lualine_theme.normal
-        lualine_theme.command = lualine_theme.normal
-        lualine_theme.inactive = lualine_theme.normal
-
         local function is_diff_mode()
             return vim.wo.diff and "DIFF" or ""
         end
@@ -37,7 +28,6 @@ return {
         local opts = {
             options = {
                 icons_enabled = true,
-                theme = lualine_theme,
                 component_separators = { left = "", right = "" },
                 section_separators = { left = "", right = "" },
                 disabled_filetypes = {
@@ -86,27 +76,23 @@ return {
             tabline = {
                 lualine_a = {
                     {
-                        "'nvim'",
-                    },
-                    {
                         "tabs",
                         mode = 1,
                         max_length = function() return vim.o.columns end,
                         fmt = tab_cwd_label,
-                        tabs_color = { inactive = tabs_inactive_color },
                     },
                 },
             },
             winbar = {
                 lualine_c = {
-                    { cwd_component, cond = has_local_cwd, color = winbar_color },
-                    { "filename", color = winbar_color },
+                    { cwd_component, cond = has_local_cwd },
+                    { "filename" },
                 },
             },
             inactive_winbar = {
                 lualine_c = {
-                    { cwd_component, cond = has_local_cwd, color = winbar_color },
-                    { "filename", color = winbar_color },
+                    { cwd_component, cond = has_local_cwd },
+                    { "filename" },
                 },
             },
             extensions = { "fzf", "mundo", "fugitive", "man" },
