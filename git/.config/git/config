@@ -1,7 +1,7 @@
 [user]
 	name = Carlos Driller
 	email = git@carlos-driller.de
-	signingkey = 88D2756661CA5126BD953F042F3E6BD202E46A77
+	signingkey = 88D2756661CA5126BD953F042F3E6BD202E46A77!
 [status]
 	short = true
 	branch = true

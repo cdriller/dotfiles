@@ -11,6 +11,10 @@ export GPG_TTY=$(tty)
 zle -N precmd update_gpg_tty
 update_gpg_tty() { export GPG_TTY=$(tty) }
 
+# use gpg for ssh
+export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)
+gpgconf --launch gpg-agent
+
 # Completions
 [[ -d /opt/homebrew/share/zsh-completions ]] && \
   fpath=(/opt/homebrew/share/zsh-completions $fpath)

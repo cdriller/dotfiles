@@ -9,6 +9,7 @@ vim.filetype.add({
 -- ###########
 -- # options #
 -- ###########
+vim.o.termguicolors = false
 
 -- Clipboard
 vim.opt.clipboard:append("unnamedplus")
@@ -90,7 +91,6 @@ vim.keymap.set("n", "\\", "<nop>", { noremap = true })
 --     (under `vim.fn.stdpath("data") .. "/site/pack/core/opt/blink.cmp"`).
 --   - nvim-treesitter: run `:TSUpdate` after installing or updating it.
 local plugins = {
-    "gruvbox",
     "blink-lib",
     "luasnip",
     "blink_cmp",
