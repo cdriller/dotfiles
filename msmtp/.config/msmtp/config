@@ -1,0 +1,14 @@
+defaults
+auth on
+tls on
+
+account main
+host smtp.carlos-driller.de
+port 465
+tls_starttls off
+from me@carlos-driller.de
+user me@carlos-driller.de
+passwordeval "op item get cwlgxwiyfp2rhfcptvi4jvhqcq --fields label=password --reveal"
+
+
+account default : main

@@ -1,0 +1,16 @@
+[database]
+path=.local/share/mail
+
+[user]
+name=Carlos Driller
+primary_email=me@carlos-driller.de
+
+[new]
+tags=unread;inbox
+ignore=.mbsyncstate;.uidvalidity
+
+[search]
+exclude_tags=deleted;spam
+
+[maildir]
+synchronize_flags=true

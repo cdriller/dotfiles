@@ -1,0 +1,20 @@
+IMAPAccount main
+Host smtp.carlos-driller.de
+User me@carlos-driller.de
+PassCmd "op item get cwlgxwiyfp2rhfcptvi4jvhqcq --fields label=password --reveal"
+TLSType IMAPS
+
+IMAPStore remote
+Account main
+
+MaildirStore local
+Path ~/.local/share/mail/
+Inbox ~/.local/share/mail/INBOX
+SubFolders Verbatim
+
+Channel main
+Far :remote:
+Near :local:
+Patterns *
+Create Both
+# Expunge Both

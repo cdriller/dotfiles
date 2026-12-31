@@ -1,0 +1,39 @@
+set mbox_type = Maildir
+set folder    = "~/.local/share/mail"
+
+set nm_default_url = "notmuch://$HOME/.local/share/mail"
+
+virtual-mailboxes "Ungelesen" "notmuch://?query=tag:unread"
+virtual-mailboxes "Markiert"  "notmuch://?query=tag:flagged"
+
+bind index \\ vfolder-from-query
+
+set spoolfile = "+INBOX"
+set record    = "+Sent"
+# set postponed = "+Drafts"
+set trash     = "+Trash"
+mailboxes +INBOX +Sent +Trash +Archive
+
+set sendmail = "msmtp"
+set editor   = "nvim"
+
+set from = "me@carlos-driller.de"
+set use_from = yes
+set use_envelope_from = yes
+set reverse_name = yes
+alternates "@carlos-driller\\.de$"
+
+set sidebar_visible = yes
+set sort = threads
+set sort_aux = last-date-received
+
+set mailcap_path = "~/.config/neomutt/mailcap"
+auto_view text/html
+alternative_order text/plain text/html
+
+macro index S "<shell-escape>mbsync -a && notmuch new<enter>" "Mail synchronisieren"
+
+bind index,pager \CJ sidebar-next
+bind index,pager \CK sidebar-prev
+bind index,pager \CA sidebar-open
+bind index,pager B  sidebar-toggle-visible
