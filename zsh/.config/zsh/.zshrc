@@ -32,7 +32,8 @@ fpath=("$_zcomp" $fpath)
 autoload -Uz compinit && compinit
 zmodload zsh/complist
 autoload -Uz compinit
-compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
 _comp_options+=(globdots) # Autocomplete hidden files
 source "$XDG_CONFIG_HOME/zsh/external/completion.zsh"
 
