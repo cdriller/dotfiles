@@ -8,7 +8,7 @@ virtual-mailboxes "Markiert"  "notmuch://?query=tag:flagged"
 
 bind index \\ vfolder-from-query
 
-set spoolfile = "+INBOX"
+set spool_file = "+INBOX"
 set record    = "+Sent"
 # set postponed = "+Drafts"
 set trash     = "+Trash"
@@ -40,7 +40,7 @@ bind index,pager B  sidebar-toggle-visible
 
 set crypt_use_gpgme = yes
 set pgp_default_key = "D921C37C7DE1830E9AD75C0EB14518256F66B093"
-set crypt_autosign = yes
+set crypt_auto_sign = yes
 set crypt_reply_encrypt = yes
 set pgp_self_encrypt = yes
 
